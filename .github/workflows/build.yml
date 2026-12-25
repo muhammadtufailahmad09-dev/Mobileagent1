@@ -25,24 +25,39 @@ jobs:
           cp -a extracted/MobileAgent/. . 
           
 
+      
       - name: Fix Kotlin build configuration
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
 
-          lines = s.splitlines(keepends=True)
-          lines = [
-              line for line in lines
-              if "kotlinOptions" not in line
+          # Remove obsolete Kotlin Android plugin declarations
+          patterns = [
+              r'(?m)^\s*id\(["\']org\.jetbrains\.kotlin\.android["\']\)[^\n]*\n?',
+              r'(?m)^\s*kotlin\(["\']android["\']\)[^\n]*\n?',
+              r'(?m)^\s*alias\(libs\.plugins\.kotlin\.android\)[^\n]*\n?'
           ]
 
-          p.write_text("".join(lines))
-          print("Updated Android build configuration:")
+          for pattern in patterns:
+              s = re.sub(pattern, '', s)
+
+          # Remove obsolete kotlinOptions configuration
+          s = re.sub(
+              r'(?s)\bkotlinOptions\s*\{.*?\}',
+              '',
+              s
+          )
+
+          p.write_text(s)
+
+          print("Updated:", p)
           print(p.read_text())
           PY
+
 
 
       - name: Set up Java 17
