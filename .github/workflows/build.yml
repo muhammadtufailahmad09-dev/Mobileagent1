@@ -24,26 +24,26 @@ jobs:
           unzip -q MobileAgent-Android-Cloud-Project.zip -d extracted
           cp -a extracted/MobileAgent/. . 
           
-      - name: Remove obsolete Kotlin Android plugin
+
+      - name: Fix Kotlin build configuration
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
+
           lines = s.splitlines(keepends=True)
-          blocked = (
-              'id("org.jetbrains.kotlin.android")',
-              "id('org.jetbrains.kotlin.android')",
-              'kotlin("android")',
-              "kotlin('android')",
-              "alias(libs.plugins.kotlin.android)"
-          )
-          result = [line for line in lines
-                    if not any(x in line for x in blocked)]
-          p.write_text("".join(result))
-          print("Updated:", p)
+          lines = [
+              line for line in lines
+              if "kotlinOptions" not in line
+          ]
+
+          p.write_text("".join(lines))
+          print("Updated Android build configuration:")
           print(p.read_text())
           PY
+
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
